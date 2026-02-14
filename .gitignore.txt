@@ -1,0 +1,14 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment files
+.env
+
+# Vector stores / generated data
+vector_db/
+faiss_index/
+
+# OS junk
+.DS_Store
+Thumbs.db

@@ -1,0 +1,134 @@
+from dataclasses import dataclass
+from typing import List
+import numpy as np
+import ollama
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+
+# -------------------------------
+# Document schema
+# -------------------------------
+@dataclass
+class Document:
+    id: str
+    text: str
+    source: str = ""
+
+
+# -------------------------------
+# Load & chunk technical docs
+# -------------------------------
+def load_tech_doc(filepath):
+    with open(filepath, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    # Chunk by sections / paragraphs
+    chunks = [c.strip() for c in content.split("\n\n") if len(c.strip()) > 40]
+
+    docs = []
+    for i, chunk in enumerate(chunks):
+        docs.append(Document(
+            id=f"tech_chunk_{i}",
+            text=chunk,
+            source=filepath
+        ))
+
+    return docs
+
+
+# -------------------------------
+# TF-IDF Retriever
+# -------------------------------
+class SimpleTfidfRAG:
+    def __init__(self, docs: List[Document]):
+        self.docs = docs
+
+        self.vectorizer = TfidfVectorizer(
+            stop_words="english",
+            ngram_range=(1, 2)
+        )
+
+        self.doc_matrix = self.vectorizer.fit_transform(
+            [d.text for d in docs]
+        )
+
+    def retrieve(self, query, top_k=3):
+        query_vec = self.vectorizer.transform([query])
+        similarities = cosine_similarity(query_vec, self.doc_matrix).flatten()
+
+        top_indices = np.argsort(similarities)[::-1][:top_k]
+
+        return [
+            (self.docs[i], float(similarities[i]))
+            for i in top_indices
+            if similarities[i] > 0
+        ]
+
+
+# -------------------------------
+# Ollama Generation
+# -------------------------------
+def ask_ollama(model_name, query, context):
+    prompt = f"""
+You are a senior software documentation assistant.
+Use ONLY the context below to answer.
+Prefer code snippets when applicable.
+If the answer is not present, say:
+"Information not found in the provided documentation."
+
+Context:
+{context}
+
+Question:
+{query}
+
+Answer:
+"""
+
+    response = ollama.generate(
+        model=model_name,
+        prompt=prompt
+    )
+
+    return response["response"]
+
+
+# -------------------------------
+# Main Application
+# -------------------------------
+def main():
+    print("=== Technical Documentation RAG (TF-IDF + Ollama) ===")
+
+    docs = load_tech_doc("docs/API_Documentation_v2.txt")
+    rag = SimpleTfidfRAG(docs)
+
+    model_name = "phi3"   # llama3 also works well for code
+
+    while True:
+        query = input("\nAsk a technical question (or 'exit'): ")
+        if query.lower() == "exit":
+            break
+
+        retrieved = rag.retrieve(query)
+
+        if not retrieved:
+            print("No relevant documentation found.")
+            continue
+
+        context = "\n\n".join([doc.text for doc, _ in retrieved])
+
+        print("\n🔍 Retrieved Documentation Sections:")
+        for doc, score in retrieved:
+            print(f"- {doc.id} | score={score:.2f}")
+
+        answer = ask_ollama(model_name, query, context)
+
+        print("\n✅ Answer:")
+        print(answer)
+        print("-" * 50)
+
+
+if __name__ == "__main__":
+    main()

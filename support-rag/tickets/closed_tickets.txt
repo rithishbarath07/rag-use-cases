@@ -1,0 +1,53 @@
+Ticket ID: 101
+Issue:
+Users reported that they were unable to reset their passwords using the "Forgot Password" feature after the April update.
+
+Resolution:
+The issue was caused by a missing email template configuration. The password reset email service was restarted and the template was re-enabled. Users were advised to retry the reset after 10 minutes.
+
+---
+
+Ticket ID: 102
+Issue:
+Several users experienced login failures with correct credentials, receiving an "Invalid session token" error.
+
+Resolution:
+Session cache was cleared and the authentication service was redeployed. The issue was linked to an expired token validation rule.
+
+---
+
+Ticket ID: 103
+Issue:
+Customers reported that password reset links were expiring immediately after being generated.
+
+Resolution:
+The token expiration configuration was incorrectly set to 30 seconds instead of 30 minutes. Configuration was updated and users were instructed to request a new reset link.
+
+---
+
+Ticket ID: 104
+Issue:
+Users complained that they did not receive password reset emails.
+
+Resolution:
+Email delivery was blocked by the SMTP provider due to rate limits. The SMTP quota was increased and email retries were enabled.
+
+---
+
+Ticket ID: 105
+Issue:
+After the recent update, users were redirected to a blank page after login.
+
+Resolution:
+A frontend routing issue was identified. The client-side cache was cleared and a hotfix was deployed to correct route handling.
+
+---
+
+Ticket ID: 106
+Issue:
+Users could not authenticate using two-factor authentication codes.
+
+Resolution:
+The time synchronization on the authentication server was out of sync. NTP service was restarted to resolve the issue.
+
+---

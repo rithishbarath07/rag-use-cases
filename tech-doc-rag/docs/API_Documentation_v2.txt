@@ -1,0 +1,128 @@
+API Documentation – Version 2.0
+
+This document describes the API interfaces, authentication mechanisms, and integration guidelines for Version 2.0 of the platform. Version 2.0 introduces a token-based authentication system replacing the legacy API key mechanism.
+
+---
+
+Overview of Authentication Changes in Version 2.0
+
+In Version 2.0, authentication is handled using OAuth 2.0–style bearer tokens. All API requests must include a valid access token in the Authorization header.
+
+Legacy API keys used in Version 1.x are no longer supported and will result in authentication failures.
+
+---
+
+Authentication Flow – High Level
+
+The authentication process consists of the following steps:
+1. Client credentials registration
+2. Token request
+3. Token usage in API calls
+4. Token refresh upon expiration
+
+Each step must be completed in sequence to successfully authenticate API requests.
+
+---
+
+Step 1: Register Client Credentials
+
+Before requesting access tokens, developers must register their application in the developer portal.
+
+Upon registration, the following credentials are issued:
+- client_id
+- client_secret
+
+These credentials uniquely identify the application and must be kept confidential.
+
+---
+
+Step 2: Requesting an Access Token
+
+Clients must request an access token by sending a POST request to the authentication server.
+
+Endpoint:
+POST /auth/token
+
+Headers:
+Content-Type: application/json
+
+Request Body:
+{
+  "client_id": "your_client_id",
+  "client_secret": "your_client_secret",
+  "grant_type": "client_credentials"
+}
+
+Example using curl:
+
+curl -X POST https://api.example.com/auth/token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "client_id": "abc123",
+    "client_secret": "secret456",
+    "grant_type": "client_credentials"
+  }'
+
+---
+
+Token Response Format
+
+If authentication is successful, the server responds with the following JSON payload:
+
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI...",
+  "token_type": "Bearer",
+  "expires_in": 3600
+}
+
+The access_token value must be stored securely and reused until it expires.
+
+---
+
+Step 3: Using the Access Token in API Requests
+
+All protected API endpoints require the access token to be included in the Authorization header.
+
+Example API request:
+
+curl -X GET https://api.example.com/v2/users \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI..."
+
+Requests without a valid token will return HTTP 401 Unauthorized.
+
+---
+
+Step 4: Token Expiration and Refresh
+
+Access tokens expire after 3600 seconds (1 hour). Once expired, clients must request a new token using the same client credentials.
+
+Version 2.0 does not currently support refresh tokens. Applications should implement automatic token renewal before expiration.
+
+---
+
+Error Handling and Common Authentication Errors
+
+Common authentication-related errors include:
+- Invalid client credentials
+- Expired access token
+- Missing Authorization header
+
+Error responses follow standard HTTP status codes and include a JSON error message describing the failure.
+
+---
+
+Security Best Practices
+
+Developers should never hard-code client secrets in source code repositories. Secrets must be stored in environment variables or secure vault services.
+
+Access tokens should be transmitted only over HTTPS connections.
+
+---
+
+Backward Compatibility Notes
+
+Authentication flows in Version 2.0 are not backward compatible with Version 1.x. Developers must update their integration to comply with the new token-based authentication system.
+
+---
+
+End of Authentication Section
